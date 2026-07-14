@@ -139,8 +139,17 @@ HttpResponse HttpHandler::default_404_handler(const HttpRequest& request) {
 }
 
 std::string HttpHandler::handle_request(const std::string& raw_request) {
-    // Stub for Step 1
-    return "";
+    HttpRequest req = parse_request(raw_request);
+    std::string req_method_lower = to_lower(req.method);
+    
+    // Look for exact match
+    for (const auto& r : routes_) {
+        if (r.method == req_method_lower && r.path_pattern == req.path) {
+            return r.handler(req).to_string();
+        }
+    }
+    
+    return default_404_handler(req).to_string();
 }
 
 bool HttpHandler::match_path(const std::string& pattern, const std::string& path) const {

@@ -49,10 +49,45 @@ void test_parsing_lf() {
     std::cout << "[Step 1] test_parsing_lf passed!\n";
 }
 
+void test_exact_routing() {
+    http::HttpHandler handler;
+    handler.register_route("POST", "/login", [](const http::HttpRequest& req) {
+        http::HttpResponse res;
+        res.status_code = 200;
+        res.status_text = "OK";
+        res.headers["Content-Type"] = "application/json";
+        res.body = "{\"status\":\"success\"}";
+        return res;
+    });
+
+    std::string request = 
+        "POST /login HTTP/1.1\r\n"
+        "Content-Length: 0\r\n"
+        "\r\n";
+
+    std::string response = handler.handle_request(request);
+    assert(response.find("200 OK") != std::string::npos);
+    assert(response.find("{\"status\":\"success\"}") != std::string::npos);
+    
+    // Unmatched route returning 404
+    std::string request_404 = 
+        "GET /dashboard HTTP/1.1\r\n"
+        "\r\n";
+    std::string response_404 = handler.handle_request(request_404);
+    assert(response_404.find("404 Not Found") != std::string::npos);
+    assert(response_404.find("Not found") != std::string::npos);
+
+    std::cout << "[Step 2] test_exact_routing passed!\n";
+}
+
 int main() {
     std::cout << "--- Running Step 1: Parser Tests ---\n";
     test_parsing_crlf();
     test_parsing_lf();
-    std::cout << "Step 1 tests passed successfully!\n";
+    std::cout << "Step 1 tests passed successfully!\n\n";
+
+    std::cout << "--- Running Step 2: Exact Routing Tests ---\n";
+    test_exact_routing();
+    std::cout << "Step 2 tests passed successfully!\n";
     return 0;
 }
