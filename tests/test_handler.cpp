@@ -80,6 +80,54 @@ void test_exact_routing() {
     std::cout << "[Step 2] test_exact_routing passed!\n";
 }
 
+void test_wildcard_routing() {
+    http::HttpHandler handler;
+    
+    // Register wildcard route for /users/*/profile
+    handler.register_route("GET", "/users/*/profile", [](const http::HttpRequest& req) {
+        http::HttpResponse res;
+        res.status_code = 200;
+        res.status_text = "OK";
+        res.headers["Content-Type"] = "text/plain";
+        res.body = "Profile details for dynamic user";
+        return res;
+    });
+
+    // Register catch-all wildcard route for /files/*
+    handler.register_route("GET", "/files/*", [](const http::HttpRequest& req) {
+        http::HttpResponse res;
+        res.status_code = 200;
+        res.status_text = "OK";
+        res.headers["Content-Type"] = "text/plain";
+        res.body = "File contents of " + req.path;
+        return res;
+    });
+
+    // Match /users/alice/profile
+    std::string req1 = "GET /users/alice/profile HTTP/1.1\r\n\r\n";
+    std::string res1 = handler.handle_request(req1);
+    assert(res1.find("200 OK") != std::string::npos);
+    assert(res1.find("Profile details for dynamic user") != std::string::npos);
+
+    // Match /users/bob/profile
+    std::string req2 = "GET /users/bob/profile HTTP/1.1\r\n\r\n";
+    std::string res2 = handler.handle_request(req2);
+    assert(res2.find("200 OK") != std::string::npos);
+
+    // Does not match /users/alice/settings (different suffix)
+    std::string req3 = "GET /users/alice/settings HTTP/1.1\r\n\r\n";
+    std::string res3 = handler.handle_request(req3);
+    assert(res3.find("404 Not Found") != std::string::npos);
+
+    // Match catch-all /files/assets/logo.png
+    std::string req4 = "GET /files/assets/logo.png HTTP/1.1\r\n\r\n";
+    std::string res4 = handler.handle_request(req4);
+    assert(res4.find("200 OK") != std::string::npos);
+    assert(res4.find("File contents of /files/assets/logo.png") != std::string::npos);
+
+    std::cout << "[Step 3] test_wildcard_routing passed!\n";
+}
+
 int main() {
     std::cout << "--- Running Step 1: Parser Tests ---\n";
     test_parsing_crlf();
@@ -88,6 +136,10 @@ int main() {
 
     std::cout << "--- Running Step 2: Exact Routing Tests ---\n";
     test_exact_routing();
-    std::cout << "Step 2 tests passed successfully!\n";
+    std::cout << "Step 2 tests passed successfully!\n\n";
+
+    std::cout << "--- Running Step 3: Wildcard Routing Tests ---\n";
+    test_wildcard_routing();
+    std::cout << "Step 3 tests passed successfully!\n";
     return 0;
 }
