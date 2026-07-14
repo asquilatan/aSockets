@@ -142,9 +142,16 @@ std::string HttpHandler::handle_request(const std::string& raw_request) {
     HttpRequest req = parse_request(raw_request);
     std::string req_method_lower = to_lower(req.method);
     
-    // Look for exact match
+    // 1. First check exact matches
     for (const auto& r : routes_) {
         if (r.method == req_method_lower && r.path_pattern == req.path) {
+            return r.handler(req).to_string();
+        }
+    }
+    
+    // 2. Then check wildcard matches
+    for (const auto& r : routes_) {
+        if (r.method == req_method_lower && match_path(r.path_pattern, req.path)) {
             return r.handler(req).to_string();
         }
     }
@@ -152,9 +159,59 @@ std::string HttpHandler::handle_request(const std::string& raw_request) {
     return default_404_handler(req).to_string();
 }
 
+static std::vector<std::string> split_path(const std::string& path) {
+    std::vector<std::string> segments;
+    std::string::size_type pos = 0;
+    std::string::size_type prev = 0;
+    
+    // Normalize path by removing leading/trailing slashes
+    std::string normalized = path;
+    if (!normalized.empty() && normalized.front() == '/') {
+        normalized = normalized.substr(1);
+    }
+    if (!normalized.empty() && normalized.back() == '/') {
+        normalized.pop_back();
+    }
+    if (normalized.empty()) return segments;
+    
+    while ((pos = normalized.find('/', prev)) != std::string::npos) {
+        segments.push_back(normalized.substr(prev, pos - prev));
+        prev = pos + 1;
+    }
+    segments.push_back(normalized.substr(prev));
+    return segments;
+}
+
 bool HttpHandler::match_path(const std::string& pattern, const std::string& path) const {
-    // Stub for Step 1
-    return false;
+    if (pattern == path) return true;
+    
+    std::vector<std::string> pattern_segs = split_path(pattern);
+    std::vector<std::string> path_segs = split_path(path);
+    
+    if (pattern_segs.size() != path_segs.size()) {
+        // Support trailing catch-all wildcard (e.g. /files/*)
+        if (!pattern_segs.empty() && pattern_segs.back() == "*") {
+            if (path_segs.size() >= pattern_segs.size() - 1) {
+                for (size_t i = 0; i < pattern_segs.size() - 1; ++i) {
+                    if (pattern_segs[i] != "*" && pattern_segs[i] != path_segs[i]) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+    
+    for (size_t i = 0; i < pattern_segs.size(); ++i) {
+        if (pattern_segs[i] == "*") {
+            continue;
+        }
+        if (pattern_segs[i] != path_segs[i]) {
+            return false;
+        }
+    }
+    return true;
 }
 
 } // namespace http
