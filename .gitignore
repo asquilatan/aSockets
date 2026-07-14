@@ -17,3 +17,6 @@
 # Build and output directories
 bin/
 build/
+
+# Local build script
+build.bat
