@@ -1,0 +1,19 @@
+# Compiled Object files
+*.o
+*.obj
+
+# Compiled Static/Dynamic libraries
+*.a
+*.lib
+*.so
+*.dylib
+*.dll
+
+# Executables
+*.exe
+*.out
+*.app
+
+# Build and output directories
+bin/
+build/
