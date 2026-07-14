@@ -37,12 +37,14 @@ public:
     void register_route(const std::string& method, const std::string& path, HandlerFunc handler);
     std::string handle_request(const std::string& raw_request);
 
-private:
+protected:
     HttpRequest parse_request(const std::string& raw_request);
     HttpResponse default_404_handler(const HttpRequest& request);
     
     // Internal path wildcard matching helper
     bool match_path(const std::string& pattern, const std::string& path) const;
+
+private:
 
     struct Route {
         std::string method;
