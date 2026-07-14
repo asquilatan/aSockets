@@ -6,7 +6,8 @@ I'm doing this to learn how websockets work under the hood.
 
 ---
 
-Currently, I have an HTTP request handler (i have yet to implement the socket logic), which just converts HTTP requests into responses
+Currently, I have an HTTP request handler and a multi-threaded TCP socket server (implemented using Winsock2, which makes this library Windows-only) that forwards incoming requests to the handler.
+
 
 <p align="center">
   <img src="assets/1.png" alt="HTTP Handler Data Flow" />
