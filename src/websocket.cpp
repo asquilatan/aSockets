@@ -33,3 +33,13 @@ std::string base64_encode(const std::vector<uint8_t>& data) {
 }
 
 } // namespace crypto
+
+namespace websocket {
+
+std::string calculate_accept_key(const std::string& client_key) {
+    std::string magic = client_key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
+    std::vector<uint8_t> hash = crypto::sha1(magic);
+    return crypto::base64_encode(hash);
+}
+
+} // namespace websocket
