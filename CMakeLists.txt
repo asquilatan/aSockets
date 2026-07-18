@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Define hint path for OpenSSL on Windows
 if(WIN32)
-    set(OPENSSL_ROOT_DIR "C:/Program Files/OpenSSL-Win64")
+    set(OPENSSL_ROOT_DIR "D:/Program Files/OpenSSL-Win64")
 endif()
 
 # Find the OpenSSL package
