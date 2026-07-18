@@ -16,5 +16,5 @@ namespace crypto {
 } // namespace crypto
 
 namespace websocket {
-    // WebSocket protocol declarations will be added here in Step 2
+    std::string calculate_accept_key(const std::string& client_key);
 } // namespace websocket
