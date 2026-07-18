@@ -41,3 +41,11 @@ The client sends a POST request to the assigned worker thread. The thread receiv
 <p align="center">
   <img src="assets/4.png" alt="Request Processing and Response" />
 </p>
+
+### Step 4: The WebSocket Handshake
+
+When a client initiates a WebSocket connection, the worker thread detects the upgrade request, computes the handshake signature using OpenSSL (SHA-1 & Base64), and replies with a `101 Switching Protocols` response. Currently, the server terminates the socket connection immediately after completing this handshake.
+
+<p align="center">
+  <img src="assets/6.png" alt="WebSocket Handshake Flow" />
+</p>
