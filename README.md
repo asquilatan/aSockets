@@ -44,7 +44,7 @@ The client sends a POST request to the assigned worker thread. The thread receiv
 
 ### Step 4: The WebSocket Handshake
 
-When a client initiates a WebSocket connection, the worker thread detects the upgrade request, computes the handshake signature using OpenSSL (SHA-1 & Base64), and replies with a `101 Switching Protocols` response. Currently, the server terminates the socket connection immediately after completing this handshake.
+When a client initiates a WebSocket connection, the request is forwarded to `HttpHandler` which detects the upgrade headers, computes the handshake signature using OpenSSL (SHA-1 & Base64), and returns a `101 Switching Protocols` response. The worker thread transmits this response to the client and currently terminates the socket connection immediately after completing this handshake.
 
 <p align="center">
   <img src="assets/6.png" alt="WebSocket Handshake Flow" />
