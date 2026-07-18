@@ -57,6 +57,13 @@ int main() {
         return res;
     });
 
+    // Register /ws as a valid WebSocket endpoint route
+    http_handler.register_route("GET", "/ws", [](const http::HttpRequest& req) {
+        // Dummy handler; upgrades are intercepted and processed inside HttpHandler
+        http::HttpResponse res;
+        return res;
+    });
+
     // Connection Handler callback linking raw socket reads/writes to HTTP Handler
     auto on_connection = [&http_handler](SOCKET client_socket, const std::string& ip, int port) {
         std::cout << "[Server] Connection received from " << ip << ":" << port << "\n";
@@ -68,56 +75,20 @@ int main() {
             return;
         }
 
-        // Helper lambda to search case-insensitive headers in the raw request
-        auto get_header_value = [](const std::string& raw, const std::string& header_name) {
-            std::string name = header_name + ":";
-            auto it = std::search(
-                raw.begin(), raw.end(),
-                name.begin(), name.end(),
-                [](char ch1, char ch2) { return std::tolower(ch1) == std::tolower(ch2); }
-            );
-            if (it == raw.end()) return std::string("");
-            
-            auto val_start = it + name.size();
-            auto line_end = std::find(val_start, raw.end(), '\r');
-            if (line_end == raw.end()) {
-                line_end = std::find(val_start, raw.end(), '\n');
-            }
-            
-            while (val_start < line_end && std::isspace(static_cast<unsigned char>(*val_start))) {
-                val_start++;
-            }
-            auto val_end = line_end;
-            while (val_end > val_start && std::isspace(static_cast<unsigned char>(*(val_end - 1)))) {
-                val_end--;
-            }
-            return std::string(val_start, val_end);
-        };
+        // Process request using the HTTP Handler
+        std::string raw_response = http_handler.handle_request(raw_request);
 
-        // Detect WebSocket Upgrade request
-        std::string upgrade_hdr = get_header_value(raw_request, "Upgrade");
-        std::string ws_key = get_header_value(raw_request, "Sec-WebSocket-Key");
+        // Send the response (whether standard HTTP or 101 Switch Protocols)
+        send(client_socket, raw_response.c_str(), static_cast<int>(raw_response.size()), 0);
 
-        if (upgrade_hdr == "websocket" && !ws_key.empty()) {
-            std::string accept_key = websocket::calculate_accept_key(ws_key);
-            
-            // Build and send the 101 Switching Protocols response
-            std::string handshake = 
-                "HTTP/1.1 101 Switching Protocols\r\n"
-                "Upgrade: websocket\r\n"
-                "Connection: Upgrade\r\n"
-                "Sec-WebSocket-Accept: " + accept_key + "\r\n\r\n";
-            
-            send(client_socket, handshake.c_str(), static_cast<int>(handshake.size()), 0);
+        // Check if the response was a WebSocket Switch Protocols handshake (status 101)
+        if (raw_response.rfind("HTTP/1.1 101", 0) == 0) {
             std::cout << "[Server] Upgraded connection to WebSocket for " << ip << ":" << port << "\n";
             
             // Temporary for testing handshake in Step 1: close socket immediately after handshake
             closesocket(client_socket);
             std::cout << "[Server] Handshake test: Closed WebSocket connection for " << ip << ":" << port << "\n";
         } else {
-            // Process regular HTTP requests using the HTTP Handler
-            std::string raw_response = http_handler.handle_request(raw_request);
-            send(client_socket, raw_response.c_str(), static_cast<int>(raw_response.size()), 0);
             closesocket(client_socket);
             std::cout << "[Server] Handled request and closed connection for " << ip << ":" << port << "\n";
         }

@@ -1,4 +1,5 @@
 #include "handler.h"
+#include "websocket.h"
 #include <sstream>
 #include <algorithm>
 #include <cctype>
@@ -141,6 +142,31 @@ HttpResponse HttpHandler::default_404_handler(const HttpRequest& request) {
 std::string HttpHandler::handle_request(const std::string& raw_request) {
     HttpRequest req = parse_request(raw_request);
     std::string req_method_lower = to_lower(req.method);
+    
+    // Intercept WebSocket upgrade requests
+    if (to_lower(req.get_header("Upgrade")) == "websocket") {
+        bool route_found = false;
+        // Verify a GET route is registered for this path
+        for (const auto& r : routes_) {
+            if (r.method == "get" && (r.path_pattern == req.path || match_path(r.path_pattern, req.path))) {
+                route_found = true;
+                break;
+            }
+        }
+        
+        if (route_found) {
+            std::string ws_key = req.get_header("Sec-WebSocket-Key");
+            std::string accept_key = websocket::calculate_accept_key(ws_key);
+            
+            HttpResponse res;
+            res.status_code = 101;
+            res.status_text = "Switching Protocols";
+            res.headers["Upgrade"] = "websocket";
+            res.headers["Connection"] = "Upgrade";
+            res.headers["Sec-WebSocket-Accept"] = accept_key;
+            return res.to_string();
+        }
+    }
     
     // 1. First check exact matches
     for (const auto& r : routes_) {
