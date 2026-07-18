@@ -6,7 +6,7 @@ I am doing this to learn how websockets work under the hood.
 
 ---
 
-Currently, I have an HTTP request handler and a multi-threaded TCP socket server (implemented using Winsock2, which makes this library Windows-only) that forwards incoming requests to the handler.
+Currently, I have an HTTP request handler, a WebSocket handshake implementation (using OpenSSL), and a multi-threaded TCP socket server (implemented using Winsock2, which makes this library Windows-only) that forwards incoming requests to the handler.
 
 ## The Complete Socket Flow
 
